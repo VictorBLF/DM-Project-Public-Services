@@ -104,49 +104,48 @@ bpe_2021_raw <- read_csv2(here("New raw datasets", "BPE", "BPE_2021_complete.csv
 
 Now that we have our datasets loaded, we proceed to clean them so we have usable dataframes.
 
+```{r}
+# Codes of the 96 departments of metropolitan France
+metro <- c(sprintf("%02d", setdiff(1:95, 20)), "2A", "2B")
+```
+
 Because the poverty rate files are different from one year to another, we have to proceed case by case.
 
 ```{r}
-# Poverty rates
-pov15 <- pov15 |> 
-  select("CODGEO","TP6015" ) |> 
-  slice(-97,-98) |> 
-  rename(dpt_id = 1, `2015` = 2)
+# Poverty rates: we keep the department code and the poverty rate (60% threshold),
+# for the 96 metropolitan departments
+pov15 <- pov15 |>
+  select(dpt_id = CODGEO, `2015` = TP6015) |>
+  filter(dpt_id %in% metro)
 
-pov16 <- pov16 |> 
-  select("CODGEO","TP6016" ) |> 
-  slice(-97,-98) |> 
-  rename(dpt_id = 1, `2016` = 2)
+pov16 <- pov16 |>
+  select(dpt_id = CODGEO, `2016` = TP6016) |>
+  filter(dpt_id %in% metro)
 
-pov17 <- pov17 |> 
-  select("2. Taux de pauvreté en 2017","...3") |> 
-  slice(-1,-(98:106)) |> 
-  rename(dpt_id = 1, `2017` = 2)
+pov17 <- pov17 |>
+  select(dpt_id = CODGEO, `2017` = TP6017) |>
+  filter(dpt_id %in% metro)
 
-pov18 <- pov18 |> 
-  select("2. Taux de pauvreté par département en 2018","...3") |> 
-  slice(-1,-2,-(99:106)) |> 
-  rename(dpt_id = 1, `2018` = 2)
+pov18 <- pov18 |>
+  select(dpt_id = CODGEO, `2018` = TP6018) |>
+  filter(dpt_id %in% metro)
 
-pov19 <- pov19 |> 
-  select("CODGEO","TP6019" ) |> 
-  slice(-(97:105)) |> 
-  rename(dpt_id = 1, `2019` = 2)
+pov19 <- pov19 |>
+  select(dpt_id = CODGEO, `2019` = TP6019) |>
+  filter(dpt_id %in% metro)
 
-pov20 <- pov20 |> 
-  select("CODGEO","TP6020" ) |>
-  slice(-(97:105)) |> 
-  rename(dpt_id = 1, `2020` = 2)
+pov20 <- pov20 |>
+  select(dpt_id = CODGEO, `2020` = TP6020) |>
+  filter(dpt_id %in% metro)
 
-pov21 <- pov21 |> 
-  select("Figure 2 – Taux de pauvreté par département en 2021","...3") |> 
-  slice(-1,-2,-(99:107)) |> 
-  rename(dpt_id = 1, `2021` = 2)
+# 2021 and 2023: the columns have different names in the INSEE files
+pov21 <- pov21 |>
+  select(dpt_id = 1, `2021` = "Taux de pauvreté (en %) au seuil de 60 % de la médiane du niveau de vie") |>
+  filter(dpt_id %in% metro)
 
-pov23 <- pov23 |> 
-  select(-"...2") |> 
-  slice(-(1:3),-100) |> 
-  rename(dpt_id = 1, `2023` = 2)
+pov23 <- pov23 |>
+  select(dpt_id = "Code département", `2023` = "Taux de pauvreté") |>
+  filter(dpt_id %in% metro)
 ```
 
 We now join all the annual poverty rates to get a longitudinal dataframe:
@@ -170,18 +169,20 @@ rm(pov15,pov16,pov17,pov18,pov19,pov20,pov21,pov23)
 ```
 
 ```{r}
-pop_dpt <- pop_dpt |>
-  rename(dpt_id = 1) |>
-  select(dpt_id, as.character(2015:2023))
+# Total population: we go from one table per year to a single table
+pop_dpt <- pop_raw |>
+  map(\(x) x |> select(dpt_id = 1, population = "Total...8")) |>
+  list_rbind(names_to = "year") |>
+  filter(dpt_id %in% metro) |>
+  pivot_wider(names_from = year, values_from = population)
 ```
 
 
 ```{r}
-# Unemployment rate
+# Unemployment rate: we keep the quarters from 2015 to 2023
 unemp_quart <- unemp_quart |>
-  slice(-(97:104)) |>
-  select(-"Libellé") |>
-  rename(dpt_id = 1)
+  select(dpt_id = Code, ends_with(years)) |>
+  filter(dpt_id %in% metro)
 
 # We now want an annual unemployement rate instead of a quarterly one
 unemp_tot <- unemp_quart |> 
@@ -193,23 +194,23 @@ unemp_tot <- unemp_quart |>
   group_by(dpt_id, annee) |>
   summarise(taux = mean(taux), .groups = "drop") |>
   pivot_wider(names_from = annee, values_from = taux)
-
-# Now that we have unemp_tot, we don't need the quarterly dataframe
-rm(unemp_quart)
-
 ```
 
 ```{r}
-# Social housing
+# Social housing: we keep the total number of units per year
+# For 2023, the source gives two estimates: we keep the new one
 housing <- housing |>
-  slice(-(1:4)) |>
-  select(-2) |>
-  rename(dpt_id = 1) 
-
-housing<-housing |>
-  select(dpt_id, rev(setdiff(names(housing), "dpt_id"))) |>
-  rename(`2015`=2,`2016`=3,`2017`=4,`2018`=5,`2019`=6,`2020`=7,`2021`=8,`2022`=9,`2023`=10,)|> 
-  mutate(across(-dpt_id, as.numeric))
+  select(dpt_id = DEP,
+         `2015` = nb_ls2015,
+         `2016` = nb_ls2016,
+         `2017` = nb_ls2017,
+         `2018` = nb_ls2018,
+         `2019` = nb_ls2019,
+         `2020` = nb_ls2020,
+         `2021` = nb_ls2021,
+         `2022` = nb_ls2022,
+         `2023` = "nb_ls2023...26") |>
+  filter(dpt_id %in% metro)
 
 ```
 
@@ -259,42 +260,66 @@ bpe_clean <- bpe_long |>
   pivot_wider(names_from = year, values_from = nb, names_sort = TRUE) |>
   select(DPT_ID, `Facility Code`, `Facility Name`, everything())
 
-#saving
-write_csv2(bpe_clean, "Clean Datasets/bpe_dep_wide.csv")
-write_csv2(bpe_long, "Clean Datasets/bpe_dep_long.csv")
 rm(bpe_evol, bpe_2021, labels)
 ```
 
 ```{r}
-# France services houses
-france_serv<-france_serv |>
-  rename(dpt_id=1)
+# France services houses: cumulative number of houses per department and per year
+france_serv <- france_serv_raw |>
+  filter(type_fs == "Principal", format_fs == "Fixe", insee_dep %in% metro) |>
+  mutate(year = as.integer(sub(".*/", "", labellisation_fs))) |>
+  filter(year >= 2020) |>
+  count(dpt_id = insee_dep, year) |>
+  complete(dpt_id = metro, year = 2016:2026, fill = list(n = 0)) |>
+  arrange(dpt_id, year) |>
+  group_by(dpt_id) |>
+  mutate(total = cumsum(n)) |>
+  ungroup() |>
+  filter(year <= 2023) |>
+  select(dpt_id, year, total) |>
+  pivot_wider(names_from = year, values_from = total)
 ```
 
 ```{r}
-# Social minima
-RSA<-RSA |>
-  rename(dpt_id=1)|>
-  select(-2)
-PPA<-PPA |>
-  rename(dpt_id=1)|>
-  select(-2)
-AAH<-AAH |>
-  rename(dpt_id=1)|>
-  select(-2)
-ASS<-ASS |>
-  rename(dpt_id=1)|>
-  select(-2)
-ASPA<-ASPA |>
-  rename(dpt_id=1)|>
-  select(-2)
+# Social minima: same cleaning for the five tables
+clean_minima <- function(data, years) {
+  data |>
+    rename(dpt_id = 1) |>
+    mutate(dpt_id = case_when(dpt_id == "20A" ~ "2A",
+                              dpt_id == "20B" ~ "2B",
+                              .default = dpt_id)) |>
+    filter(dpt_id %in% metro) |>
+    select(dpt_id, all_of(years)) |>
+    mutate(across(-dpt_id, as.numeric))
+}
+
+# For 2016, RSA and AAH have two columns: we keep the new methodology
+RSA <- RSA |>
+  select(-"2016") |>
+  rename(`2016` = "2016 (3)") |>
+  clean_minima(as.character(2016:2023))
+
+AAH <- AAH |>
+  select(-"2016") |>
+  rename(`2016` = "2016 (2)") |>
+  clean_minima(years)
+
+ASPA <- ASPA |>
+  rename(`2021` = "2021 (3)") |>
+  clean_minima(years)
+
+ASS <- ASS |>
+  clean_minima(years)
+
+PPA <- PPA |>
+  clean_minima(as.character(2016:2023))
 
 ```
 
 ```{r}
 #| message: false
 # Department boundaries (IGN Admin Express, simplified version)
-ae_file   <- "Raw Datasets/adminexpress-cog-simpl-000-2026.gpkg"
+ae_file   <- here("New raw datasets", "adminexpress-cog-simpl-000-2026.gpkg")
 dep_layer <- grep("^departement$", st_layers(ae_file)$name,
                   ignore.case = TRUE, value = TRUE)[1]
 dep_raw   <- st_read(ae_file, layer = dep_layer, quiet = TRUE)
