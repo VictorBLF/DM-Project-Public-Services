@@ -33,59 +33,70 @@ here::i_am("Data Analysis Public Services.Rproj")
 
 ```{r}
 #| message: false
-# Poverty rates, where we don't import the first lines when they are not necessary
-pov15<-read_excel("Raw Datasets/2015_department_poverty_rate.xlsx",skip=5)
-pov16<-read_excel("Raw Datasets/2016_department_poverty_rate.xlsx",skip=5)
-pov17<-read_excel("Raw Datasets/2017_department_poverty_rate.xlsx")
-pov18<-read_excel("Raw Datasets/2018_department_poverty_rate.xlsx")
-pov19<-read_excel("Raw Datasets/2019_department_poverty_rate.xlsx",skip=5)
-pov20<-read_excel("Raw Datasets/2020_department_poverty_rate.xlsx",skip=5)
-pov21<-read_excel("Raw Datasets/2021_department_poverty_rate.xlsx")
-pov23<-read_excel("Raw Datasets/2023_department_poverty_rate.xlsx")
+# Poverty rates: original INSEE files, we only read the sheet with the departments
+pov15 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2015.xls"), sheet = "DEP", skip = 5)
+pov16 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2016.xls"), sheet = "DEP", skip = 5)
+pov17 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2017.xlsx"), sheet = "DEP", skip = 5)
+pov18 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2018-geo2021.xlsx"), sheet = "DEP", skip = 5)
+pov19 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2019-geo2022.xlsx"), sheet = "DEP", skip = 5)
+pov20 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2020-geo2023.xlsx"), sheet = "DEP", skip = 5)
+pov21 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2021-geo2025.xlsx"), sheet = "DEP", skip = 3)
+pov23 <- read_excel(here("New raw datasets", "Poverty Rates", "30_RPC-33_PAU-33J_FigureT1.xlsx"), sheet = "Données", skip = 3)
 ```
 
 ```{r}
 #| message: false
-# Total population per department
-pop_dpt <- read_excel("Clean Datasets/pop_departments.xlsx")
+# Total population per department: the original file has one sheet per year
+years <- as.character(2015:2023)
 
+pop_raw <- map(set_names(years),
+               \(y) read_excel(here("New raw datasets", "Population", "estim-pop-dep-sexe-gca-1975-2026.xlsx"),
+                               sheet = y, skip = 4))
 ```
 
 ```{r}
 #| message: false
-# Unemployement rate (quarterly for now)
-unemp_quart<-read_excel("Raw Datasets/Unemployment_rate_quarter.xlsx",skip=3)
+# Unemployment rate (quarterly for now)
+unemp_quart <- read_excel(here("New raw datasets", "Unemployment rates", "sl_etc_2026T3.xls"),
+                          sheet = "Département", skip = 3)
 ```
 
 ```{r}
 #| message: false
 # Number of social housing units
-housing<-read_excel("Raw Datasets/Social_housing.xlsx")
+housing <- read_excel(here("New raw datasets", "Social Housing", "resultats_rpls_2024_v4.xlsx"),
+                      sheet = "DEPARTEMENT", skip = 5)
 ```
 
 ```{r}
 #| message: false
-# Number of France services houses
-france_serv<-read_excel("Clean Datasets/clean_france_service_dataset.xlsx")
+# List of France services houses (one row per house)
+france_serv_raw <- read_csv2(here("New raw datasets", "France Service", "liste-fs-20261116.csv"),
+                             col_types = cols(.default = col_character()))
 ```
 
 ```{r}
 #| message: false
-# Number of social minima beneficiaries
-RSA  <- read_excel("Clean Datasets/minimal_allocations_dpt.xlsx", sheet = "RSA")
-PPA  <- read_excel("Clean Datasets/minimal_allocations_dpt.xlsx", sheet = "Prime d'activité")
-AAH  <- read_excel("Clean Datasets/minimal_allocations_dpt.xlsx", sheet = "AAH")
-ASS  <- read_excel("Clean Datasets/minimal_allocations_dpt.xlsx", sheet = "ASS")
-ASPA <- read_excel("Clean Datasets/minimal_allocations_dpt.xlsx", sheet = "ASPA")
+# Number of social minima beneficiaries: original DREES files, one sheet per benefit
+RSA  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
+                   sheet = "Tableau 11", skip = 3)
+PPA  <- read_excel(here("New raw datasets", "Social Minima", "rsa-prime-activite-donnees-departementales.xlsx"),
+                   sheet = "Tableau 10", skip = 2)
+AAH  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
+                   sheet = "Tableau 1", skip = 2)
+ASS  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
+                   sheet = "Tableau 6", skip = 2)
+ASPA <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
+                   sheet = "Tableau 7", skip = 2)
 ```
 
 ```{r}
 #| message: false
-#BPE files 
-bpe_evol_raw <- read_csv2("Raw Datasets/DS_BPE_EVOLUTION_2025_data.csv",
+# BPE files
+bpe_evol_raw <- read_csv2(here("New raw datasets", "BPE", "DS_BPE_EVOLUTION_2025_data.csv"),
                           col_types = cols(.default = col_character()))
 
-bpe_2021_raw <- read_csv2("Raw Datasets/BPE_2021_complete.csv",
+bpe_2021_raw <- read_csv2(here("New raw datasets", "BPE", "BPE_2021_complete.csv"),
                           col_types = cols(.default = col_character()))
 ```
 
