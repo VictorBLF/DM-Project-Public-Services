@@ -347,6 +347,80 @@ map_data <- dep_geo |>
 rm(dep_raw)
 ```
 
+# Joining the sources
+
+```{r}
+# From one column per year to one row per department and per year
+to_long <- function(data, variable) {
+  data |>
+    pivot_longer(-dpt_id, names_to = "year", values_to = variable) |>
+    mutate(year = as.integer(year))
+}
+
+pov_long         <- to_long(pov_tot, "poverty_rate")
+pop_long         <- to_long(pop_dpt, "population")
+unemp_long       <- to_long(unemp_tot, "unemployment_rate")
+housing_long     <- to_long(housing, "social_housing")
+france_serv_long <- to_long(france_serv, "france_services")
+RSA_long         <- to_long(RSA, "rsa")
+PPA_long         <- to_long(PPA, "ppa")
+AAH_long         <- to_long(AAH, "aah")
+ASS_long         <- to_long(ASS, "ass")
+ASPA_long        <- to_long(ASPA, "aspa")
+```
+
+```{r}
+# BPE: one row per department and per year, one column per type of facility
+bpe_panel <- bpe_clean |>
+  select(-`Facility Code`) |>
+  pivot_longer(c(`2015`, `2020`, `2021`, `2025`), names_to = "year", values_to = "nb") |>
+  mutate(year = as.integer(year)) |>
+  pivot_wider(names_from = `Facility Name`, values_from = nb) |>
+  rename(dpt_id = DPT_ID,
+         gendarmerie = `National Gendarmerie`,
+         public_finance = `Public Finances`,
+         post_office = `Post Office`,
+         post_relay = `Post Office Relay`,
+         municipal_post = `Municipal Post Office`)
+```
+
+```{r}
+# Skeleton of the panel: every department x every year
+skeleton <- expand_grid(dpt_id = metro, year = 2015:2023)
+
+# We join all the sources on the department and the year
+panel <- reduce(
+  list(skeleton, pov_long, pop_long, unemp_long, housing_long, france_serv_long,
+       RSA_long, PPA_long, AAH_long, ASS_long, ASPA_long, bpe_panel),
+  left_join,
+  by = c("dpt_id", "year"),
+  relationship = "one-to-one")
+```
+
+```{r}
+#| label: tbl-join-check
+#| tbl-cap: "Check of the join, source by source"
+sources <- list(poverty = pov_long, population = pop_long, unemployment = unemp_long,
+                social_housing = housing_long, france_services = france_serv_long,
+                rsa = RSA_long, ppa = PPA_long, aah = AAH_long, ass = ASS_long,
+                aspa = ASPA_long, bpe = bpe_panel)
+
+# For one source: which rows find a match in the panel?
+check_join <- function(data) {
+  matched <- semi_join(data, skeleton, by = c("dpt_id", "year"))
+  tibble(departments = n_distinct(matched$dpt_id),
+         years = n_distinct(matched$year),
+         rows_matched = nrow(matched),
+         rows_not_used = nrow(data) - nrow(matched),
+         panel_rows_without_data = nrow(skeleton) - nrow(matched))
+}
+
+join_check <- map(sources, check_join) |>
+  list_rbind(names_to = "source")
+
+knitr::kable(join_check)
+```
+
 # Description of the files and other informations
 
 ## Link to our GitHub project:
