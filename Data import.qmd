@@ -33,39 +33,38 @@ here::i_am("Data Analysis Public Services.Rproj")
 
 ```{r}
 #| message: false
-# Poverty rates: original INSEE files, we only read the sheet with the departments
-pov15 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2015.xls"), sheet = "DEP", skip = 5)
-pov16 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2016.xls"), sheet = "DEP", skip = 5)
-pov17 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2017.xlsx"), sheet = "DEP", skip = 5)
-pov18 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2018-geo2021.xlsx"), sheet = "DEP", skip = 5)
-pov19 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2019-geo2022.xlsx"), sheet = "DEP", skip = 5)
-pov20 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2020-geo2023.xlsx"), sheet = "DEP", skip = 5)
-pov21 <- read_excel(here("New raw datasets", "Poverty Rates", "base-cc-filosofi-2021-geo2025.xlsx"), sheet = "DEP", skip = 3)
-pov23 <- read_excel(here("New raw datasets", "Poverty Rates", "30_RPC-33_PAU-33J_FigureT1.xlsx"), sheet = "Données", skip = 3)
+# Poverty rates (CSV files created by convert_to_csv.R)
+pov15 <- read_csv(here("Converted datasets", "poverty_2015.csv"))
+pov16 <- read_csv(here("Converted datasets", "poverty_2016.csv"))
+pov17 <- read_csv(here("Converted datasets", "poverty_2017.csv"))
+pov18 <- read_csv(here("Converted datasets", "poverty_2018.csv"))
+pov19 <- read_csv(here("Converted datasets", "poverty_2019.csv"))
+# 2020 has decimal commas: we read it as text, and convert it in the cleaning
+pov20 <- read_csv(here("Converted datasets", "poverty_2020.csv"),
+                  col_types = cols(.default = col_character()))
+pov21 <- read_csv(here("Converted datasets", "poverty_2021.csv"))
+pov23 <- read_csv(here("Converted datasets", "poverty_2023.csv"))
 ```
 
 ```{r}
 #| message: false
-# Total population per department: the original file has one sheet per year
+# Total population per department: one file per year
 years <- as.character(2015:2023)
 
 pop_raw <- map(set_names(years),
-               \(y) read_excel(here("New raw datasets", "Population", "estim-pop-dep-sexe-gca-1975-2026.xlsx"),
-                               sheet = y, skip = 4))
+               \(y) read_csv(here("Converted datasets", paste0("population_", y, ".csv"))))
 ```
 
 ```{r}
 #| message: false
 # Unemployment rate (quarterly for now)
-unemp_quart <- read_excel(here("New raw datasets", "Unemployment rates", "sl_etc_2026T3.xls"),
-                          sheet = "Département", skip = 3)
+unemp_quart <- read_csv(here("Converted datasets", "unemployment.csv"))
 ```
 
 ```{r}
 #| message: false
 # Number of social housing units
-housing <- read_excel(here("New raw datasets", "Social Housing", "resultats_rpls_2024_v4.xlsx"),
-                      sheet = "DEPARTEMENT", skip = 5)
+housing <- read_csv(here("Converted datasets", "social_housing.csv"))
 ```
 
 ```{r}
@@ -77,17 +76,12 @@ france_serv_raw <- read_csv2(here("New raw datasets", "France Service", "liste-f
 
 ```{r}
 #| message: false
-# Number of social minima beneficiaries: original DREES files, one sheet per benefit
-RSA  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
-                   sheet = "Tableau 11", skip = 3)
-PPA  <- read_excel(here("New raw datasets", "Social Minima", "rsa-prime-activite-donnees-departementales.xlsx"),
-                   sheet = "Tableau 10", skip = 2)
-AAH  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
-                   sheet = "Tableau 1", skip = 2)
-ASS  <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
-                   sheet = "Tableau 6", skip = 2)
-ASPA <- read_excel(here("New raw datasets", "Social Minima", "minima-sociaux-donnees-departementales par dispositif.xlsx"),
-                   sheet = "Tableau 7", skip = 2)
+# Number of social minima beneficiaries: one file per benefit
+RSA  <- read_csv(here("Converted datasets", "rsa.csv"))
+PPA  <- read_csv(here("Converted datasets", "ppa.csv"))
+AAH  <- read_csv(here("Converted datasets", "aah.csv"))
+ASS  <- read_csv(here("Converted datasets", "ass.csv"))
+ASPA <- read_csv(here("Converted datasets", "aspa.csv"))
 ```
 
 ```{r}
@@ -176,7 +170,6 @@ pop_dpt <- pop_raw |>
   filter(dpt_id %in% metro) |>
   pivot_wider(names_from = year, values_from = population)
 ```
-
 
 ```{r}
 # Unemployment rate: we keep the quarters from 2015 to 2023
@@ -429,54 +422,43 @@ https://github.com/VictorBLF/DM-Project-Public-Services
 
 ## Links to the sources used
 
-We list the sources in the same order that we imported the data files in.
-Each link directs to a page where we can download the data files (either in a csv or a xlsx format).
+We list the sources in the same order that we imported the data files in. Each link directs to a page where we can download the data files (either in a csv or a xlsx format).
 
 Poverty rates:
 
 https://www.insee.fr/fr/outil-interactif/5367857/details/territoires/30_RPC/33_PAU/33J_FigureT1
 
-
 Population per department:
 
 https://www.insee.fr/fr/statistiques/8721456
 
-
-Unemployment rate: 
+Unemployment rate:
 
 https://www.insee.fr/fr/statistiques/2012804
-
 
 Social housing:
 
 https://www.statistiques.developpement-durable.gouv.fr/recherche?text=RPLS
 
-
 List of France services houses:
 
 https://www.data.gouv.fr/datasets/liste-des-structures-labellisees-france-services
-
 
 Social minima:
 
 https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/336_minima-sociaux-rsa-et-prime-d-activite/attachments/minima_sociaux_donnees_departementales_par_dispositif_xlsx
 
-
 RSA and prime d'activité:
 
 https://data.drees.solidarites-sante.gouv.fr/api/v2/catalog/datasets/336_minima-sociaux-rsa-et-prime-d-activite/attachments/rsa_et_prime_d_activite_donnees_departementales_xlsx
 
-
 BPE:
 
-https://www.insee.fr/fr/statistiques/8217537
-https://www.insee.fr/fr/statistiques/8217532
+https://www.insee.fr/fr/statistiques/8217537 https://www.insee.fr/fr/statistiques/8217532
 
-
-Admin Express: 
+Admin Express:
 
 https://www.data.gouv.fr/datasets/admin-express-cog-simplifiee-metropole-drom-saint-martin-saint-barthelemy
-
 
 ## Description of the sources
 
@@ -495,7 +477,6 @@ France Services structures (data.gouv.fr). A list of the “France Services” h
 Social minima (DREES). DREES is the statistical service of the Ministry of Health and Solidarity. We use two files on social minima by departement: one by benefit scheme, and one specifically on RSA (the minimum income benefit) and the “prime d’activité” (an in-work benefit). They show how many households depend on these benefits in each area.
 
 BPE (Insee). The "Base permanente des équipements" is an annual geolocated database of facilities and services available to the population (shops, health, education, sports, transport, etc.). We use it to describe the local availability of services.
-
 
 ## Information about each data file
 
@@ -581,10 +562,7 @@ bpe_long |>
 
 ## Description of the key variables
 
-Our main target variable is the poverty rate (`pov_tot`), defined as the share of the population living below 60% of the national median standard of living and expressed in percent (INSEE, Filosofi). 
-The main explanatory variable is the local presence of public services (`bpe_clean`), measured by the number of public finance offices, post offices, post office relays, municipal post offices and gendarmerie units in each department (INSEE, BPE).
-We complement the poverty rate with two secondary outcomes: the number of recipients of social minima (`RSA`, `AAH`, `ASPA`, `ASS`, `PPA`) at 31 December, which measures precariousness (DREES), and the number of social housing units (`housing`), which measures the availability of affordable housing (SDES, RPLS). 
-The cumulative number of France Services one-stop shops (`france_serv`) captures the policy meant to compensate for the closure of other public services (ANCT). Finally, the unemployment rate (`unemp_tot`), an annual average of quarterly localised rates, and the total population (`pop_dpt`), used to compute rates per inhabitant, serve as control variables (INSEE).
+Our main target variable is the poverty rate (`pov_tot`), defined as the share of the population living below 60% of the national median standard of living and expressed in percent (INSEE, Filosofi). The main explanatory variable is the local presence of public services (`bpe_clean`), measured by the number of public finance offices, post offices, post office relays, municipal post offices and gendarmerie units in each department (INSEE, BPE). We complement the poverty rate with two secondary outcomes: the number of recipients of social minima (`RSA`, `AAH`, `ASPA`, `ASS`, `PPA`) at 31 December, which measures precariousness (DREES), and the number of social housing units (`housing`), which measures the availability of affordable housing (SDES, RPLS). The cumulative number of France Services one-stop shops (`france_serv`) captures the policy meant to compensate for the closure of other public services (ANCT). Finally, the unemployment rate (`unemp_tot`), an annual average of quarterly localised rates, and the total population (`pop_dpt`), used to compute rates per inhabitant, serve as control variables (INSEE).
 
 ## Description of the data cleaning done
 
@@ -592,8 +570,7 @@ We started by importing the datasets that we had in our `New raw datasets` folde
 
 Then we proceeded to the cleaning of the dataframes, in the `Data cleaning` section. Each dataframe had a unique structure, so the cleaning part really was specific to each of them. The usual actions we did were to `select` only the columns that were interesting for our study, `slice` out the rows that were not, and then `rename` the columns so they had coherent names.
 
-First of all we stocked all the numbers of the French metropolitan departments in the `metro` vector. This department number is the key that is used in all our joins, it corresponds to the column `dpt_id` of our dataframes.
-We encoded the two department numbers of Corsica as 2A and 2B, instead of 20 which was the unique department number of Corsica before 1976.
+First of all we stocked all the numbers of the French metropolitan departments in the `metro` vector. This department number is the key that is used in all our joins, it corresponds to the column `dpt_id` of our dataframes. We encoded the two department numbers of Corsica as 2A and 2B, instead of 20 which was the unique department number of Corsica before 1976.
 
 For the poverty rates, we had to join all the annual dataframes so we could obtain a longitudinal one, where each row was a department and each column a year. The primary key we used to join was the department number (`dpt_id`).
 
@@ -605,8 +582,7 @@ For the social housing, we created the `dpt_id` column and then reordered the ye
 
 For the social minima, the `clean_minima` function avoids to write the same steps for the five minima: it renames the first column as `dpt_id`.Corsica, coded 20A and 20B in the DREES files, was recoded 2A and 2B to match the other sources. Then the function only keeps the `dpt_id` column and the years 2015 to 2023. Before calling this funciton we proceeded to a check for the RSA and the AAH: the DREES provides two values for 2016, before and after a methodological change: we kept the new methodology, consistent with later years. The RSA and prime d’activité series start in 2016, when the prime d’activité replaced part of the former RSA.
 
-For the BPE, we kept department-level rows and the five facility types that we study: `A104` corresponds to National Gendarmerie, `A10G` to Public Finances, `A206` to Post Offices, `A207` to Post Office Relays and `A208` to Municipal Post Offices. 
-The 2021 file is at the IRIS level: we summed it by department. The public finance code of the evolution file (A10G) corresponds to two codes in the 2021 file (A120 and A121), which we merged. Missing combinations mean that a department has no facility of that type, so they were set to 0. The national totals (@tbl-bpe-totals) show that the 2021 values lie between the 2020 and 2025 values, which supports the consistency of the two files.
+For the BPE, we kept department-level rows and the five facility types that we study: `A104` corresponds to National Gendarmerie, `A10G` to Public Finances, `A206` to Post Offices, `A207` to Post Office Relays and `A208` to Municipal Post Offices. The 2021 file is at the IRIS level: we summed it by department. The public finance code of the evolution file (A10G) corresponds to two codes in the 2021 file (A120 and A121), which we merged. Missing combinations mean that a department has no facility of that type, so they were set to 0. The national totals (@tbl-bpe-totals) show that the 2021 values lie between the 2020 and 2025 values, which supports the consistency of the two files.
 
 For the graphical representations, we extracted the department layer of IGN’s Admin Express file, kept the metropolitan departments, and joined it to the poverty rates using the department code.
 
@@ -624,8 +600,7 @@ Our results should be read as associations rather than causal effects. Departmen
 
 ## Graphical Representations
 
-This section focuses on our main target variable, the poverty rate. We first map the poverty rate by department in 2021, using the department boundaries from IGN’s Admin Express COG (simplified version), to show where poverty is concentrated. We then map the change in the poverty rate between 2015 and 2021, in percentage points, to show where poverty increased, decreased or remained stable over the period.
-We use 2021 rather than 2023 because the 2023 Filosofi data rely on a revised methodology and are not directly comparable with earlier years.
+This section focuses on our main target variable, the poverty rate. We first map the poverty rate by department in 2021, using the department boundaries from IGN’s Admin Express COG (simplified version), to show where poverty is concentrated. We then map the change in the poverty rate between 2015 and 2021, in percentage points, to show where poverty increased, decreased or remained stable over the period. We use 2021 rather than 2023 because the 2023 Filosofi data rely on a revised methodology and are not directly comparable with earlier years.
 
 ```{r}
 #| echo: false
@@ -639,6 +614,7 @@ ggplot(map_data) +
   theme_void()
 
 ```
+
 We notice very different poverty rates according to the different departments. In particular, Seine-Saint-Denis (93) is the department with the highest poverty rate.
 
 ```{r}
@@ -669,7 +645,5 @@ ggplot(map_change) +
   theme(legend.position = "right",
         legend.text = element_text(size = 10))
 ```
-We remark that a vast majority of departments have a relatively stable level of poverty.
-For the departments that experiences change in their poverty level, only a very few of them experienced a poverty decrease (and even less a strong decrease: only 3 departments).
-But the number of departments that experienced an increase in their poverty rate is higher.
-At first glance, we see no evident correlation between the poverty rate of a department and its change in poverty (figure 1 vs figure 2).
+
+We remark that a vast majority of departments have a relatively stable level of poverty. For the departments that experiences change in their poverty level, only a very few of them experienced a poverty decrease (and even less a strong decrease: only 3 departments). But the number of departments that experienced an increase in their poverty rate is higher. At first glance, we see no evident correlation between the poverty rate of a department and its change in poverty (figure 1 vs figure 2).
