@@ -431,7 +431,7 @@ https://github.com/VictorBLF/DM-Project-Public-Services
 
 ## Links to the sources used
 
-We list the sources in the same order that we loaded the data files in.
+We list the sources in the same order that we imported the data files in.
 Each link directs to a page where we can download the data files (either in a csv or a xlsx format).
 
 Poverty rates:
@@ -479,6 +479,7 @@ Admin Express:
 
 https://www.data.gouv.fr/datasets/admin-express-cog-simplifiee-metropole-drom-saint-martin-saint-barthelemy
 
+
 ## Description of the sources
 
 Our data come from French public institutions, which publish official statistics under an open licence. Most files are produced by Insee, the "Institut National de la Statistique et des Etudes Economiques", which is responsible for collecting and publishing economic and social statistics. The others come from ministerial statistical services and from the open data platform data.gouv.fr.
@@ -498,15 +499,15 @@ Social minima (DREES). DREES is the statistical service of the Ministry of Healt
 BPE (Insee). The "Base permanente des équipements" is an annual geolocated database of facilities and services available to the population (shops, health, education, sports, transport, etc.). We use it to describe the local availability of services.
 
 
-
 ## Information about each data file
 
 The dataframes obtained after the import and the cleaning are the ones we are going to use for our study. They are the following:
 
-- `pov_tot`: Poverty rate per department and per year (2015-2023 but without 2022, because the data was not available for this year.)
-- `unemp_tot`: Unemployment rate per department and per year (2015-2023)
-- `housing`: Number of social housing units per department and per year (2015-2023)
-- `AAH`, `ASPA`, `ASS`, `PPA`, `RSA`: Number of beneficiaries of each social minima (respectively Allocation aux adultes handicapés, Allocation de solidarité aux personnes âgées, Allocation de solidarité spécifique, Prime d’activité and Revenu de solidarité active), per department and per year (2015-2023 except for `RSA` and `PPA` that are 2016-2023 because they were combined in a single social minima before 2016.)
+- `pov_tot`: Poverty rate per department and per year (2015-2023 but without 2022, because the data was not available for this year).
+- `pop_dpt`: Population per department and per year (2015-2023).
+- `unemp_tot`: Unemployment rate per department and per year (2015-2023).
+- `housing`: Number of social housing units per department and per year (2015-2023).
+- `AAH`, `ASPA`, `ASS`, `PPA`, `RSA`: Number of beneficiaries of each social minima (respectively Allocation aux adultes handicapés, Allocation de solidarité aux personnes âgées, Allocation de solidarité spécifique, Prime d’activité and Revenu de solidarité active), per department and per year (2015-2023 except for `RSA` and `PPA` that are 2016-2023 because they were combined in a single social minima before 2016).
 - `france_serv`: Number of France services houses per department and per year (2016-2023). Notice that they were implemented in 2020, so the values before 2020 are all zeros.
 - `bpe_clean`: Number of structures of each facility type present in each department in the years 2015, 2020, 2021, 2025 (the BPE was not available for every year). The facility types we are interested in are: National Gendarmerie (A104), Public Finances (A10G), Post office (A206), Post office relay (A207), Municipal post office (A208).
 
@@ -582,14 +583,14 @@ bpe_long |>
 
 ## Description of the key variables
 
-Our main target variable is the poverty rate (pov_tot), defined as the share of the population living below 60% of the national median standard of living and expressed in percent (INSEE, Filosofi). 
-The main explanatory variable is the local presence of public services (bpe_clean), measured by the number of public finance offices, post offices, post office relays, municipal post offices and gendarmerie units in each department (INSEE, BPE). 
-We complement the poverty rate with two secondary outcomes: the number of recipients of social minima (RSA, AAH, ASPA, ASS, PPA) at 31 December, which measures precariousness (DREES), and the number of social housing units (housing), which measures the availability of affordable housing (SDES, RPLS). 
-The cumulative number of France Services one-stop shops (france_serv) captures the policy meant to compensate for the closure of other public services (ANCT). Finally, the unemployment rate (unemp_tot), an annual average of quarterly localised rates, and the total population (pop_dpt), used to compute rates per inhabitant, serve as control variables (INSEE).
+Our main target variable is the poverty rate (`pov_tot`), defined as the share of the population living below 60% of the national median standard of living and expressed in percent (INSEE, Filosofi). 
+The main explanatory variable is the local presence of public services (`bpe_clean`), measured by the number of public finance offices, post offices, post office relays, municipal post offices and gendarmerie units in each department (INSEE, BPE).
+We complement the poverty rate with two secondary outcomes: the number of recipients of social minima (`RSA`, `AAH`, `ASPA`, `ASS`, `PPA`) at 31 December, which measures precariousness (DREES), and the number of social housing units (`housing`), which measures the availability of affordable housing (SDES, RPLS). 
+The cumulative number of France Services one-stop shops (`france_serv`) captures the policy meant to compensate for the closure of other public services (ANCT). Finally, the unemployment rate (`unemp_tot`), an annual average of quarterly localised rates, and the total population (`pop_dpt`), used to compute rates per inhabitant, serve as control variables (INSEE).
 
 ## Description of the data cleaning done
 
-We started by importing the datasets that we had in our folders `Clean datasets` or `Raw datasets`. This step is done in the `Data import` section. We sometimes skipped some rows of the datasets that were empty rows of our Excel files.
+We started by importing the datasets that we had in our `New raw datasets` folder. This step is done in the `Data import` section. We sometimes skipped some rows of the datasets that were empty rows of our Excel files.
 
 Then we proceeded to the cleaning of the dataframes, in the `Data cleaning` section. Each dataframe had a unique structure, so the cleaning part really was specific to each of them. The usual actions we did were to `select` only the columns that were interesting for our study, `slice` out the rows that were not, and then `rename` the columns so they had coherent names.
 
