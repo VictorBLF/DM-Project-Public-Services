@@ -7,3 +7,5 @@
 *_files/
 .RDataTmp
 Raw Datasets/DS_BPE_EVOLUTION_2025_CSV_FR/
+
+.RData*
