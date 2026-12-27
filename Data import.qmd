@@ -144,7 +144,7 @@ pov21 <- pov21 |>
   filter(dpt_id %in% metro)
 
 pov23 <- pov23 |>
-  select(dpt_id = "Code département", `2023` = "Taux de pauvreté") |>
+  select(dpt_id = "Code département", `2023` = "Taux de pauvreté")|>
   filter(dpt_id %in% metro)
 ```
 
@@ -217,17 +217,15 @@ housing <- housing |>
 ```{r}
 #| output: false
 
-#codes of the facilities we keep
+# Codes of the facilities we keep
 codes_ok <- c("A10G", "A104", "A206", "A207", "A208")
 
-#names of the different codes
+# Names of the different codes
 labels <- tibble(
   FACILITY_TYPE = c("A10G", "A104", "A206", "A207", "A208"),
-  facility_name = c("Public Finances", "National Gendarmerie", "Post Office",
-                    "Post Office Relay", "Municipal Post Office")
-)
+  facility_name = c("Public Finances", "National Gendarmerie", "Post Office", "Post Office Relay", "Municipal Post Office"))
 
-#evolution dataset, departments
+# Evolution dataset, departments
 bpe_evol <- bpe_evol_raw |>
   filter(GEO_OBJECT == "DEP",
          !startsWith(GEO, "97"),
@@ -237,7 +235,7 @@ bpe_evol <- bpe_evol_raw |>
             year = as.integer(TIME_PERIOD),
             nb = as.numeric(OBS_VALUE))
 
-#we sum to have our data at department level, A120+A121=A10G
+# We sum to have our data at department level, A120+A121=A10G
 bpe_2021 <- bpe_2021_raw |>
   filter(!startsWith(DEP, "97")) |>
   mutate(NB_EQUIP = as.numeric(NB_EQUIP),
@@ -247,7 +245,7 @@ bpe_2021 <- bpe_2021_raw |>
   summarise(nb = sum(NB_EQUIP), .groups = "drop") |>
   mutate(year = 2021L)
 
-#putting both data together
+# Putting both data together
 bpe_long <- bind_rows(bpe_evol, bpe_2021) |>
   complete(DPT_ID, FACILITY_TYPE, year, fill = list(nb = 0)) |>
   left_join(labels, by = "FACILITY_TYPE") |>
@@ -255,7 +253,7 @@ bpe_long <- bind_rows(bpe_evol, bpe_2021) |>
   rename(`Facility Code` = FACILITY_TYPE,
          `Facility Name` = facility_name)
 
-#arranging to have 1 column per year
+# Arranging to have 1 column per year
 bpe_clean <- bpe_long |>
   pivot_wider(names_from = year, values_from = nb, names_sort = TRUE) |>
   select(DPT_ID, `Facility Code`, `Facility Name`, everything())
@@ -590,21 +588,25 @@ The cumulative number of France Services one-stop shops (`france_serv`) captures
 
 ## Description of the data cleaning done
 
-We started by importing the datasets that we had in our `New raw datasets` folder. This step is done in the `Data import` section. We sometimes skipped some rows of the datasets that were empty rows of our Excel files.
+We started by importing the datasets that we had in our `New raw datasets` folder. This step is done in the `Data import` section. We only imported the sheets of the files that were needed for our analysis, and sometimes skipped some rows that were empty rows of our Excel files.
 
 Then we proceeded to the cleaning of the dataframes, in the `Data cleaning` section. Each dataframe had a unique structure, so the cleaning part really was specific to each of them. The usual actions we did were to `select` only the columns that were interesting for our study, `slice` out the rows that were not, and then `rename` the columns so they had coherent names.
 
+First of all we stocked all the numbers of the French metropolitan departments in the `metro` vector. This department number is the key that is used in all our joins, it corresponds to the column `dpt_id` of our dataframes.
+We encoded the two department numbers of Corsica as 2A and 2B, instead of 20 which was the unique department number of Corsica before 1976.
+
 For the poverty rates, we had to join all the annual dataframes so we could obtain a longitudinal one, where each row was a department and each column a year. The primary key we used to join was the department number (`dpt_id`).
 
-For the population, from INSEE’s population estimates (one sheet per year), we kept the total population of each department for 2015 to 2023.
+For the population, from INSEE’s population estimates (one sheet per year), we kept the total population of each department for 2015 to 2023. The `pop_raw` dataframe was a list of tables, and for each table (each year) we only keep the `dpt_id` and the total (the population of the department this year).
 
-The quarterly unemployment rates were reshaped to long format and averaged over the four quarters of each year to obtain annual rates.
+For the quarterly unemployment rates, we first kept only the quarters that we study (all those between 2015 and 2023). Then, we reshaped the dataframe to long format and averaged over the four quarters of each year to obtain annual rates.
 
-For the social housing, we removed the header rows of the Excel file, reordered the year columns from 2015 to 2023 and converted them to numbers.
+For the social housing, we created the `dpt_id` column and then reordered the year columns from 2015 to 2023.
 
-About the social minima, in the DREES files, we selected the tables for the RSA, AAH, ASS, ASPA and prime d’activité. For the RSA and the AAH, the DREES provides two values for 2016, before and after a methodological change: we kept the new methodology, consistent with later years. The RSA and prime d’activité series start in 2016, when the prime d’activité replaced part of the former RSA. Corsica, coded 20A and 20B in the DREES files, was recoded 2A and 2B to match the other sources.
+For the social minima, the `clean_minima` function avoids to write the same steps for the five minima: it renames the first column as `dpt_id`.Corsica, coded 20A and 20B in the DREES files, was recoded 2A and 2B to match the other sources. Then the function only keeps the `dpt_id` column and the years 2015 to 2023. Before calling this funciton we proceeded to a check for the RSA and the AAH: the DREES provides two values for 2016, before and after a methodological change: we kept the new methodology, consistent with later years. The RSA and prime d’activité series start in 2016, when the prime d’activité replaced part of the former RSA.
 
-For the BPE, we kept department-level rows and five facility types. The 2021 file is at the IRIS level: we summed it by department. The public finance code of the evolution file (A10G) corresponds to two codes in the 2021 file (A120 and A121), which we merged. Missing combinations mean that a department has no facility of that type, so they were set to 0. The national totals (@tbl-bpe-totals) show that the 2021 values lie between the 2020 and 2025 values, which supports the consistency of the two files.
+For the BPE, we kept department-level rows and the five facility types that we study: `A104` corresponds to National Gendarmerie, `A10G` to Public Finances, `A206` to Post Offices, `A207` to Post Office Relays and `A208` to Municipal Post Offices. 
+The 2021 file is at the IRIS level: we summed it by department. The public finance code of the evolution file (A10G) corresponds to two codes in the 2021 file (A120 and A121), which we merged. Missing combinations mean that a department has no facility of that type, so they were set to 0. The national totals (@tbl-bpe-totals) show that the 2021 values lie between the 2020 and 2025 values, which supports the consistency of the two files.
 
 For the graphical representations, we extracted the department layer of IGN’s Admin Express file, kept the metropolitan departments, and joined it to the poverty rates using the department code.
 
